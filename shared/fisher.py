@@ -10,7 +10,7 @@ def train_linear_probe(
     max_iter: int = -1,
     C: float = 1.0,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Train a softmax logistic probe on propagated representations (Appendix, Computing the Criterion). Args: h: [N, d] node representations y: [N] integer class labels train_mask: [N] boolean training mask max_iter: max L-BFGS iterations; -1 = adaptive C: inverse regularization strength Returns: W_head: [n_classes, d] weight matrix b_head: [n_classes] bias"""
+    """Train an L2-regularized softmax probe on training nodes; returns (W_head, b_head)."""
     device = h.device
     h_tr = h[train_mask].detach().float()
     y_tr = y[train_mask].long()
@@ -42,7 +42,7 @@ def compute_softmax_fisher_trace(
     W_head: np.ndarray,
     b_head: np.ndarray,
 ) -> torch.Tensor:
-    """Per-node posterior Fisher trace Tr(F_v^(k)) (eq. fisher_repspace, Section 3). Tr(F_v) = sum_c p_vc * ||w_c||^2 - ||W^T p_v||^2 Args: h: [N, d] node representations W_head: [C, d] probe weights b_head: [C] probe bias Returns: trf: [N] non-negative per-node Fisher traces"""
+    """Per-node posterior Fisher trace: sum_c p_vc * ||w_c||^2 - ||W^T p_v||^2."""
     W = torch.from_numpy(W_head).to(h.device)
     b = torch.from_numpy(b_head).to(h.device)
     logits = h @ W.t() + b
@@ -116,7 +116,7 @@ def compute_trfw(
     n_nodes: int,
     h_phi: str = 'lp',
 ) -> torch.Tensor:
-    """Per-node Tr(F_v W_v) for the selected filter (Appendix, Computing the Criterion)."""
+    """Per-node Tr(F_v W_v) for the selected filter ('lp' or 'hp')."""
     assert h_phi in ('lp', 'hp'), f"h_phi must be 'lp' or 'hp', got {h_phi!r}"
     if h_phi == 'hp':
         return compute_trfw_hp(h, W_head, b_head, edge_index, y, n_nodes)

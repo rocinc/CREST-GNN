@@ -207,7 +207,7 @@ def load_dataset_all_splits(
     name: str,
     data_root: str,
 ) -> list:
-    """Load all available splits for a dataset. For WebKB / WikipediaNetwork geom_gcn / Platonov filtered: returns all 10 splits. For Planetoid / Amazon / Platonov Heterophilous: returns single-element list. Replicates the 10-fold average protocol of AD-GNN (AAAI 2026) and BE-Curvature (KDD 2025) for multi-split datasets."""
+    """Load all available splits for a dataset as a list of (x, edge_index, y, train_mask, val_mask, test_mask)."""
     name_lower = name.lower()
     assert name_lower in _DATASET_REGISTRY
     cls_name, kwargs = _DATASET_REGISTRY[name_lower]
@@ -258,7 +258,7 @@ MULTI_SPLIT_DATASETS = {
 
 
 def get_dataset_info(name: str, data_root: str) -> dict:
-    """Return basic stats for a dataset without full loading. Useful for logging dataset properties at experiment start."""
+    """Return basic node, edge, feature, class, and split counts for a dataset."""
     x, edge_index, y, train_mask, val_mask, test_mask = load_dataset(name, data_root)
     return {
         "name": name,

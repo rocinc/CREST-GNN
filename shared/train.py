@@ -81,7 +81,7 @@ class GCN(nn.Module):
 
 
 class GCN_HP(nn.Module):
-    """K*-layer GCN with HP aggregation: h_{out} = Linear(T_HP h_{in}) + ReLU. T_HP = L/2: h_new = 0.5 * (h - D^{-1/2} A D^{-1/2} h)."""
+    """K*-layer GCN with HP aggregation T_HP = L/2 = 0.5 * (I - D'^{-1/2}(A+I)D'^{-1/2})."""
 
     def __init__(self, in_dim: int, hidden: int, n_classes: int,
                  n_layers: int, dropout: float = 0.5) -> None:

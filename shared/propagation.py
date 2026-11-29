@@ -47,12 +47,10 @@ def compute_lambda_signal(
     node_mask: Optional[torch.Tensor] = None,
     estimator: str = "hajek",
 ) -> float:
-    """Class-averaged centered Rayleigh quotient of L: lambda_signal(I-L).
+    """Class-averaged centered Rayleigh quotient lambda_signal(I-L).
 
-    When node_mask is None, computes the full-label population oracle (Definition 1).
-    When node_mask is provided (training nodes only), computes the partial-label
-    estimator (Section 4.5): 'hajek' (self-normalized ratio) or 'ht'
-    (Horvitz-Thompson inverse-probability weighted).
+    Uses the full-label oracle when node_mask is None, or the training-only
+    partial-label estimator ('hajek' or 'ht') otherwise.
     """
     if node_mask is None:
         return compute_lambda_signal_oracle(edge_index, y, n_nodes)
@@ -66,7 +64,7 @@ def compute_lambda_signal_oracle(
     y: torch.Tensor,
     n_nodes: int,
 ) -> float:
-    """Full-label population oracle lambda_signal(I-L) (Definition 2)."""
+    """Full-label population oracle lambda_signal(I-L)."""
     ei_sl, norm = compute_adj_norm(edge_index, n_nodes)
     row, col = ei_sl
     classes = torch.unique(y)
@@ -92,10 +90,9 @@ def compute_lambda_signal_partial(
     train_mask: torch.Tensor,
     estimator: str = "hajek",
 ) -> Tuple[float, int]:
-    """Partial-label estimator of lambda_signal(I-L) from training nodes (Section 4.5).
+    """Training-only partial-label estimator ('hajek' or 'ht') of lambda_signal(I-L).
 
-    Uses full-graph normalized weights A_hat_{uw} (topology only) and labels
-    strictly on train_mask. Returns (lambda_signal_est, n_observed_train_edges).
+    Returns (lambda_signal_est, n_observed_train_edges).
     """
     assert estimator in ("hajek", "ht")
     tr = train_mask.bool()
@@ -199,7 +196,7 @@ def compute_depth_from_gap(lambda_signal: float, c0: float = 0.25) -> int:
 
 
 def select_aggregation_filter(lambda_signal_lp: float) -> str:
-    """Return 'hp' when lambda_signal(I-L) > 2/3, else 'lp' (Corollary 3)."""
+    """Return 'hp' when lambda_signal(I-L) > 2/3, else 'lp'."""
     return 'hp' if lambda_signal_lp > FILTER_THRESHOLD else 'lp'
 
 

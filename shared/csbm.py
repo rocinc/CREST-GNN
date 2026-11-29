@@ -11,7 +11,7 @@ def generate_csbm(
     avg_degree: float,
     seed: int,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Generate a balanced CSBM instance (Assumption 1). Features: x_u = (2*y_u - 1) * mu + xi_u, xi_u ~ N(0, sigma0^2 I). Edge probabilities: p_in = (1+gamma)*p_base, p_out = (1-gamma)*p_base, p_base = avg_degree / (n - 1). Args: n: number of nodes (even, for balanced classes) d: feature dimension gamma: homophily in (0, 1] sigma0: feature noise std avg_degree: expected average degree seed: random seed Returns: edge_index: [2, E] COO (undirected, no self-loops) x: [N, d] node features y: [N] labels in {0, 1}"""
+    """Generate a balanced binary CSBM instance; returns (edge_index, x, y)."""
     assert n % 2 == 0
     assert 0.0 < gamma <= 1.0
     assert sigma0 > 0.0

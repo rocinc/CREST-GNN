@@ -39,7 +39,7 @@ def compute_kstar_theory(
     lambda_signal: float,
     C0: float,
 ) -> float:
-    """Continuous K* = log(1/C0) / (2 * nu), nu = -log(1 - lambda_signal(T)) (Theorem 4)."""
+    """Continuous K* = log(1/C0) / (2 * nu), nu = -log(1 - lambda_signal(T))."""
     assert e_signal > 0, f"e_signal must be positive, got {e_signal}"
     assert 0.0 < lambda_signal < 1.0, f"lambda_signal must be in (0, 1), got {lambda_signal}"
     assert 0.0 < C0 < 1.0, f"C0 must be in (0, 1), got {C0}"
