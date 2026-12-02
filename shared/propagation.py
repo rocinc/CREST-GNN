@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 from torch_geometric.utils import add_self_loops, degree as pyg_degree
 
 FILTER_THRESHOLD: float = 2.0 / 3.0
+GAP_CLIP_EPS: float = 1e-6
 
 
 def compute_adj_norm(edge_index: torch.Tensor, n_nodes: int) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -80,7 +81,7 @@ def compute_lambda_signal_oracle(
         prop.index_add_(0, row, norm * v[col])
         total += float((v * (v - prop)).sum().item()) / denom
     lam = total / float(classes.numel())
-    return max(0.0, min(2.0, lam))
+    return max(GAP_CLIP_EPS, min(2.0 - GAP_CLIP_EPS, lam))
 
 
 def compute_lambda_signal_partial(
@@ -143,7 +144,7 @@ def compute_lambda_signal_partial(
         total += 1.0 - (num_diag + num_off) / denom
 
     lam = total / float(classes.numel())
-    return max(0.0, min(2.0, lam)), n_obs_edges
+    return max(GAP_CLIP_EPS, min(2.0 - GAP_CLIP_EPS, lam)), n_obs_edges
 
 
 def _propagate_high_pass_once(
