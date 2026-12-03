@@ -17,16 +17,12 @@ conda activate crest
 # Step 1: PyTorch (adjust cu124 if your CUDA version differs)
 pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
 
-# Step 2: PyG scatter/sparse/cluster extensions (must match the torch version above)
-pip install torch-scatter==2.1.2 torch-sparse==0.6.18 torch-cluster==1.6.3 \
-    -f https://data.pyg.org/whl/torch-2.5.1+cu124.html
-
-# Step 3: torch-geometric and remaining packages
+# Step 2: torch-geometric and remaining packages
 pip install torch-geometric==2.7.0
 pip install -r requirements.txt
 ```
 
-`requirements.txt` lists the non-CUDA packages. For CPU-only installs, replace `cu124` with `cpu` in both Step 1 (`https://download.pytorch.org/whl/cpu`) and Step 2 (`https://data.pyg.org/whl/torch-2.5.1+cpu.html`); `torch-scatter` is required by `GCN_HP` and `propagate_once`.
+`requirements.txt` lists the non-CUDA packages. For CPU-only installs, replace `cu124` with `cpu` in Step 1 (`https://download.pytorch.org/whl/cpu`).
 
 ---
 

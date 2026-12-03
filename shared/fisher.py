@@ -1,6 +1,6 @@
 import numpy as np
 import torch
-from typing import Optional, Tuple, List
+from typing import Tuple
 
 
 def train_linear_probe(

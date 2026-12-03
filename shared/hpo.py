@@ -1,7 +1,6 @@
 """CREST: Optuna HPO for {hidden, lr, dropout, wd}; depth and filter are fixed analytically."""
 import argparse
 import json
-import math
 import os
 import sys
 
@@ -64,7 +63,7 @@ def _objective(trial: optuna.Trial, dsname: str, data_root: str,
     hp_cache = None
     val_accs = []
     for split_i, (x, ei, y, tm, vm, te) in enumerate(splits):
-        _set_seed(42 + trial.number * 100 + split_i)
+        _set_seed(1000 + split_i)
         lam = compute_lambda_signal(ei, y, n, node_mask=tm, estimator="hajek")
         h_phi = select_aggregation_filter(lam)
         lam_eff = (1.0 - lam / 2.0) if h_phi == 'hp' else lam
@@ -87,17 +86,11 @@ def _objective(trial: optuna.Trial, dsname: str, data_root: str,
                         dropout=params["dropout"]).to(DEVICE)
 
         val_acc = train_gcn(model, x, ei, y, tm, vm,
-                            epochs=EPOCHS_HPO, lr=params["lr"], wd=params["wd"])
+                            epochs=EPOCHS_HPO, lr=params["lr"], wd=params["wd"],
+                            seed=1000 + split_i)
         val_accs.append(val_acc)
 
     return float(np.mean(val_accs))
-
-
-def _hpo_n_jobs(dsname: str) -> int:
-    _LARGE = {"roman-empire", "cs", "pubmed", "dblp"}
-    if dsname.lower() in _LARGE:
-        return 2
-    return 4
 
 
 def run_hpo_dataset(dsname: str, args) -> dict:

@@ -1,7 +1,7 @@
 """PyG dataset loading utilities for CREST experiments."""
 
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Tuple
 
 import torch
 from torch_geometric.data import Data

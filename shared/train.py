@@ -1,7 +1,6 @@
 """CREST: train a K*-layer GCN with depth and filter fixed analytically before training."""
 import argparse
 import json
-import math
 import os
 import random
 import sys
@@ -25,7 +24,6 @@ from shared.propagation import (
     compute_lambda_signal,
     select_aggregation_filter,
     compute_depth_from_gap,
-    FILTER_THRESHOLD,
     _compute_std_adj_norm,
 )
 
@@ -109,10 +107,9 @@ class GCN_HP(nn.Module):
 
     def _t_hp(self, h: torch.Tensor) -> torch.Tensor:
         assert self._row is not None, "call cache_graph before forward"
-        from torch_scatter import scatter
-        Ah = scatter(h[self._col] * self._norm.unsqueeze(1),
-                     self._row, dim=0, dim_size=self._n, reduce="sum")
-        return 0.5 * (h - Ah)
+        agg = torch.zeros(self._n, h.size(1), dtype=h.dtype, device=h.device)
+        agg.index_add_(0, self._row, h[self._col] * self._norm.unsqueeze(1))
+        return 0.5 * (h - agg)
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
         h = F.dropout(x, p=self.dropout_p, training=self.training)
@@ -134,17 +131,19 @@ def _set_seed(seed: int) -> None:
 
 def train_gcn(model: nn.Module, x: torch.Tensor, edge_index: torch.Tensor,
               y: torch.Tensor, train_mask: torch.Tensor, val_mask: torch.Tensor,
-              epochs: int, lr: float, wd: float) -> float:
+              epochs: int, lr: float, wd: float, seed: int = None) -> float:
+    if seed is not None:
+        _set_seed(seed)
     device = x.device
     model = model.to(device)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
-    best_val, best_state = 0.0, None
+    best_val, best_state = -1.0, None
     for ep in range(1, epochs + 1):
         model.train()
         opt.zero_grad()
         F.cross_entropy(model(x, edge_index)[train_mask], y[train_mask]).backward()
         opt.step()
-        if ep % 20 == 0 or ep == epochs:
+        if ep % 5 == 0 or ep == epochs:
             model.eval()
             with torch.no_grad():
                 v = (model(x, edge_index)[val_mask].argmax(1) == y[val_mask]).float().mean().item()
@@ -217,7 +216,7 @@ def run_dataset(dsname: str, args, hpo_params: dict) -> dict:
 
     def _run_split(i_s):
         i, (x, ei, y, tm, vm, te) = i_s
-        _set_seed(1000 + i)
+        _set_seed(2000 + i)
         lam_s, h_phi_s, k_star_s = split_prescriptions[i]
         if h_phi_s == 'hp':
             model = GCN_HP(in_dim, hidden, n_classes, k_star_s, dropout=dropout).to(device)
@@ -225,7 +224,7 @@ def run_dataset(dsname: str, args, hpo_params: dict) -> dict:
         else:
             model = GCN(in_dim, hidden, n_classes, k_star_s, dropout=dropout).to(device)
         val_acc = train_gcn(model, x, ei, y, tm, vm,
-                            epochs=args.epochs, lr=lr, wd=wd)
+                            epochs=args.epochs, lr=lr, wd=wd, seed=2000 + i)
         model.eval()
         with torch.no_grad():
             test_acc = (model(x, ei)[te].argmax(1) == y[te]).float().mean().item()

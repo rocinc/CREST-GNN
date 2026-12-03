@@ -22,9 +22,10 @@ def compute_adj_norm(edge_index: torch.Tensor, n_nodes: int) -> Tuple[torch.Tens
 
 def propagate_once(h: torch.Tensor, ei_sl: torch.Tensor, norm: torch.Tensor, n_nodes: int) -> torch.Tensor:
     """One LP aggregation step: h_new = D'^{-1/2}(A+I)D'^{-1/2} h."""
-    from torch_scatter import scatter
     row, col = ei_sl
-    return scatter(h[col] * norm.unsqueeze(1), row, dim=0, dim_size=n_nodes, reduce="sum")
+    agg = torch.zeros(n_nodes, h.size(1), dtype=h.dtype, device=h.device)
+    agg.index_add_(0, row, h[col] * norm.unsqueeze(1))
+    return agg
 
 
 def compute_propagation(x: torch.Tensor, edge_index: torch.Tensor, k_max: int) -> List[torch.Tensor]:
@@ -151,8 +152,8 @@ def _propagate_high_pass_once(
     h: torch.Tensor, row: torch.Tensor, col: torch.Tensor, norm: torch.Tensor, n_nodes: int
 ) -> torch.Tensor:
     """One HP step: h_new = (1/2)(h - D'^{-1/2}(A+I)D'^{-1/2} h)."""
-    from torch_scatter import scatter
-    Ah = scatter(h[col] * norm.unsqueeze(1), row, dim=0, dim_size=n_nodes, reduce="sum")
+    Ah = torch.zeros(n_nodes, h.size(1), dtype=h.dtype, device=h.device)
+    Ah.index_add_(0, row, h[col] * norm.unsqueeze(1))
     return 0.5 * (h - Ah)
 
 
