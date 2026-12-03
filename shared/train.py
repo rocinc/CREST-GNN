@@ -138,7 +138,6 @@ def train_gcn(model: nn.Module, x: torch.Tensor, edge_index: torch.Tensor,
     device = x.device
     model = model.to(device)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
-    sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, patience=30, factor=0.5)
     best_val, best_state = 0.0, None
     for ep in range(1, epochs + 1):
         model.train()
@@ -149,7 +148,6 @@ def train_gcn(model: nn.Module, x: torch.Tensor, edge_index: torch.Tensor,
             model.eval()
             with torch.no_grad():
                 v = (model(x, edge_index)[val_mask].argmax(1) == y[val_mask]).float().mean().item()
-            sched.step(1 - v)
             if v > best_val:
                 best_val = v
                 best_state = {k: p.clone() for k, p in model.state_dict().items()}

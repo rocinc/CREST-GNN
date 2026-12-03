@@ -48,13 +48,13 @@ def compute_kstar_theory(
     return math.log(1.0 / C0) / (2.0 * nu)
 
 
-def compute_kstar_ig_peak(
+def compute_kstar_trfw_peak(
     trfw_mean_curve: List[float],
     C0: float,
     trf_mean_curve: Optional[List[float]] = None,
     h_list: Optional[List] = None,
     y: Optional = None,
-    train_mask: Optional = None,
+    train_mask: Optional[torch.Tensor] = None,
 ) -> Tuple[int, float]:
     assert len(trfw_mean_curve) >= 1
     peak_k = int(max(range(len(trfw_mean_curve)), key=lambda k: trfw_mean_curve[k]))
@@ -62,7 +62,7 @@ def compute_kstar_ig_peak(
     return peak_k, e_signal_peak
 
 
-def compute_per_node_kstar_ig_peak(
+def compute_per_node_kstar_trfw_peak(
     trfw_per_node_curve: List[torch.Tensor],
     C0: float,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -89,7 +89,7 @@ def compute_all_kstar(
 
     When restrict_lambda_to_train=True (default), lambda_signal, h_phi, and k_star_theory use only
     train_mask labels. Set include_oracle_trfw=True explicitly to compute full-label oracle
-    Tr(F_v W_v) diagnostics (k_star_ig_oracle, e_signal_oracle, trfw_mean_curve_oracle).
+    Tr(F_v W_v) diagnostics (k_star_trfw_oracle, e_signal_oracle, trfw_mean_curve_oracle).
     """
     from .fisher import compute_trfw_curve
 
@@ -125,8 +125,8 @@ def compute_all_kstar(
         trfw_mean_curve, _ = compute_trfw_curve(
             h_list, edge_index, y, train_mask, n_nodes, probe_max_iter, h_phi=h_phi
         )
-        k_star_ig, e_signal_peak = compute_kstar_ig_peak(trfw_mean_curve, C0)
-        out["k_star_ig_oracle"] = k_star_ig
+        k_star_trfw, e_signal_peak = compute_kstar_trfw_peak(trfw_mean_curve, C0)
+        out["k_star_trfw_oracle"] = k_star_trfw
         out["e_signal_oracle"] = e_signal_peak
         out["trfw_mean_curve_oracle"] = trfw_mean_curve
 
